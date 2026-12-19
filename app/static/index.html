@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spulwerk</title>
+<meta name="claude:search" content="Filament-Manager für 3D-Drucker: Spulen mit Restgewicht, Lagerort und Farbe verwalten, Drucke erfassen und die verbrauchten Gramm automatisch abziehen. Mit AMS/ACE-Slot-Übersicht, Statistik zu Verbrauch und Kosten, Prognose wann Spulen leer sind, Wartungsplan nach Druckstunden, CSV-Import und QR-Etiketten. Ähnlich wie Spoolman oder ein Filament-Tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fc,#0b1022);--card:light-dark(#fff,#121a36);--ink:light-dark(#111a33,#e8ecf8);--mut:light-dark(#566086,#9ba7d0);--line:light-dark(#dbe0f0,#263058);--band:#2346d8;--band2:#1a37b4;--acc:#ff6a2b;--ok:#1d9a6c;--warn:#d9480f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.1;margin:0}
+h2{font-size:22px;margin:28px 0 12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px;width:100%}
+.mut{color:var(--mut)}small{font-size:13px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff}
+.top{display:flex;align-items:center;gap:14px;padding-top:18px;padding-bottom:6px}
+.logo{width:44px;height:44px;flex:none}
+.top h1{font-size:32px;font-weight:800}
+.top p{margin:2px 0 0;opacity:.85;font-size:15px}
+nav{display:flex;gap:6px;padding:12px 0 0;white-space:nowrap}
+nav a{flex:none;color:#fff;text-decoration:none;padding:10px 14px;border-radius:10px 10px 0 0;font-weight:600;opacity:.8}
+nav a.on{background:var(--bg);color:var(--ink);opacity:1}
+</style>
+<header>
+  <div class="wrap top">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#fff"/><circle cx="22" cy="22" r="15" fill="var(--acc)"/><circle cx="22" cy="22" r="6" fill="#fff"/><path d="M37 30q4 8-3 12" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+    <div><h1>Spulwerk</h1><p>Filament, Drucke und Wartung an einem Ort</p></div>
+  </div>
+  <nav class="wrap scroll" id="nav">
+    <a href="#drucker">Drucker</a><a href="#spulen">Spulen</a><a href="#drucke">Drucke</a><a href="#statistik">Statistik</a><a href="#wartung">Wartung</a><a href="#daten">Daten</a>
+  </nav>
+</header>
+
+<style>
+.view{display:none;padding-bottom:48px}.view.on{display:block}
+.hero{background:var(--band2);color:#fff;padding:22px 0 26px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:center}
+@media(max-width:760px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;background:rgba(255,255,255,.08);border-radius:18px;padding:14px}
+@media(max-width:520px){.slots{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.slot{text-align:center;background:none;border:0;color:#fff;padding:6px 2px;min-height:auto;border-radius:12px}
+.slot:hover{background:rgba(255,255,255,.1)}
+.slot svg{width:100%;max-width:110px;display:block;margin:0 auto}
+.slot b{display:block;font-size:13px;opacity:.75;font-weight:600}
+.slot span{display:block;font-size:14px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.slot small{opacity:.8}
+.pname{font-family:Archivo,sans-serif;font-size:clamp(28px,4vw,44px);font-weight:800;line-height:1.05}
+.kv{display:flex;flex-wrap:wrap;gap:8px 22px;margin:14px 0 18px}
+.kv div b{display:block;font-family:Archivo,sans-serif;font-size:26px}
+.kv div small{opacity:.8}
+.hero button.pri{min-height:52px;font-size:17px;padding:0 22px}
+.note{font-size:13px;opacity:.8;margin-top:10px}
+</style>
+<main>
+<section class="view" id="v-drucker">
+  <div class="hero"><div class="wrap">
+    <div><div class="slots" id="slots"></div><p class="note">Tippe auf einen Slot, um eine Spule einzulegen oder zu tauschen.</p><p class="note" id="cloudline"></p></div>
+    <div>
+      <div class="pname" id="pname"></div>
+      <div class="kv" id="pkv"></div>
+      <button class="pri" data-a="newprint">Druck erfassen</button>
+    </div>
+  </div></div>
+  <div class="wrap">
+    <div id="empty"></div>
+    <h2>Bald leer</h2><div id="low" class="list"></div>
+    <h2>Letzte Drucke</h2><div id="recent" class="list"></div>
+  </div>
+</section>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 14px}
+.tools input{flex:2 1 200px}.tools select{flex:1 1 130px;width:auto}
+.list{display:grid;gap:10px}
+.sp,.pr,.mt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.sp.low{border-color:var(--acc)}
+.dot{width:42px;height:42px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 9px rgba(0,0,0,.18),0 0 0 1px var(--line)}
+.bar{height:8px;border-radius:5px;background:var(--line);margin:6px 0 4px;overflow:hidden}.bar i{display:block;height:100%;border-radius:5px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.acts button{min-height:40px;padding:0 10px;font-size:14px}
+@media(max-width:600px){.sp,.pr,.mt{grid-template-columns:auto minmax(0,1fr)}.acts{grid-column:1/-1;justify-content:flex-start}}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:20px;background:var(--bg);border:1px solid var(--line)}
+.sw{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--c);margin-right:4px;vertical-align:-1px;box-shadow:0 0 0 1px var(--line)}
+.tag.hot{background:var(--acc);border-color:var(--acc);color:#fff}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:18px;color:var(--mut)}
+</style>
+<section class="view" id="v-spulen"><div class="wrap">
+  <div class="tools">
+    <input id="sq" type="search" placeholder="Suchen: Marke, Farbe, Material" aria-label="Spulen suchen">
+    <select id="sm" aria-label="Material filtern"></select>
+    <select id="sl" aria-label="Lagerort filtern"></select>
+    <button class="pri" data-a="newspool">Spule hinzufügen</button>
+  </div>
+  <p class="mut" id="ssum"></p>
+  <div id="splist" class="list"></div>
+</div></section>
+
+<section class="view" id="v-drucke"><div class="wrap">
+  <div class="tools"><button class="pri" data-a="newprint">Druck erfassen</button></div>
+  <div class="box" id="cloudbox"></div>
+  <p class="mut" id="psum"></p>
+  <div id="prlist" class="list"></div>
+</div></section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:22px}
+.kpis div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.kpis b{display:block;font-family:Archivo,sans-serif;font-size:28px;line-height:1.1}
+.kpis small{color:var(--mut)}
+.cols{display:flex;align-items:flex-end;gap:6px;height:190px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 12px 8px}
+.cols div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px}
+.cols i{display:block;width:100%;max-width:38px;background:var(--band);border-radius:6px 6px 2px 2px;min-height:2px}
+.cols div.cur i{background:var(--acc)}
+.cols small{font-size:13px;color:var(--mut)}
+.cols em{font-style:normal;font-size:13px;font-weight:600}
+.hbars{display:grid;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.hb{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+.hb .bar{margin:0;height:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 22px}
+</style>
+<section class="view" id="v-statistik"><div class="wrap">
+  <div class="kpis" id="kpis"></div>
+  <h2>Verbrauch pro Monat</h2><div class="cols" id="months"></div>
+  <div class="two">
+    <div><h2>Bestand nach Material</h2><div class="hbars" id="mats"></div></div>
+    <div><h2>Wann wird es knapp?</h2><div class="hbars" id="fc"></div></div>
+  </div>
+</div></section>
+
+<section class="view" id="v-wartung"><div class="wrap">
+  <div class="kpis" id="mkpis"></div>
+  <div class="tools"><button class="pri" data-a="newtask">Aufgabe hinzufügen</button><button data-a="deftasks" id="defbtn">Standard-Aufgaben anlegen</button></div>
+  <div id="mlist" class="list"></div>
+</div></section>
+
+<style>
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.box h3{font-size:18px;margin-bottom:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+textarea{min-height:120px;font-family:ui-monospace,monospace;font-size:14px}
+.labels{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.lab{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;background:#fff;color:#111;border:1px solid #ccc;border-radius:8px;padding:10px}
+.lab .q{width:84px;height:84px}.lab .q img,.lab .q canvas{width:84px!important;height:84px!important}
+.lab b{font-size:15px;display:block}.lab span{font-size:13px;display:block}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+label{display:grid;gap:4px;font-size:14px;font-weight:500}
+</style>
+<section class="view" id="v-daten"><div class="wrap">
+  <h2>Einstellungen</h2>
+  <div class="box"><form id="setf" class="grid2">
+    <label>Druckername<input id="s-printer" name="printer"></label>
+    <label>Währung<input id="s-cur" name="cur" maxlength="4"></label>
+    <label>Warnen ab Restgewicht (g)<input id="s-low" name="lowAt" type="number" min="0"></label>
+    <label>Druckstunden vor Spulwerk<input id="s-hb" name="hoursBase" type="number" min="0" step="0.1"></label>
+    <div class="row" style="grid-column:1/-1"><button class="pri">Speichern</button></div>
+  </form></div>
+
+  <h2>Import</h2>
+  <div class="box">
+    <h3>CSV oder Excel-Export einfügen</h3>
+    <p class="mut">Spalten werden am Namen erkannt: Marke/Vendor, Material, Farbe/Color, Hex, Gewicht/Weight, Rest/Remaining, Preis/Price, Ort/Location. Trennzeichen Komma oder Semikolon. Spoolman-CSV funktioniert auch.</p>
+    <textarea id="csvin" placeholder="Marke;Material;Farbe;Hex;Gesamt;Rest;Preis;Ort&#10;Anycubic;PLA;Schwarz;#111111;1000;640;19.99;Regal"></textarea>
+    <div class="row"><input type="file" id="csvfile" accept=".csv,.txt" style="flex:1 1 220px"><button class="pri" data-a="import">Importieren</button></div>
+    <p id="impmsg" class="mut"></p>
+  </div>
+
+  <h2>Export und Backup</h2>
+  <div class="box">
+    <div class="row" style="margin-top:0"><button data-a="expcsv">Spulen als CSV kopieren</button><button data-a="expjson">Komplettes Backup kopieren</button><button data-a="restore">Backup einspielen</button></div>
+    <textarea id="out" placeholder="Hier erscheint der Export, oder füge ein Backup zum Einspielen ein." style="margin-top:10px"></textarea>
+  </div>
+
+  <h2>QR-Etiketten</h2>
+  <p class="mut">Ein Etikett pro Spule. Drucken geht hier nicht direkt: mach einen Screenshot oder öffne die Seite im Browser.</p>
+  <div class="labels" id="labels"></div>
+  <p class="mut" id="store" style="margin-top:24px"></p>
+</div></section>
+</main>
+
+<style>
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,calc(100% - 24px));background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(8,12,30,.55)}
+#df{padding:20px;display:grid;gap:12px}
+#df h3{font-size:22px}
+.use{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:8px}
+.ft{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.on{opacity:1}
+.big{font-family:Archivo,sans-serif;font-size:30px;text-align:center}
+</style>
+<dialog id="dlg"><form id="df"></form></dialog>
+<div id="toast" role="status"></div>
+
+<script src="/static/qrcode.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const pd=s=>{const[y,m,d]=String(s||today()).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const fmt=(n,d=0)=>Number(n||0).toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:d});
+const hex=h=>/^#[0-9a-f]{6}$/i.test(h||'')?h:'#9aa0b0';
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:0};
+const MATS=['PLA','PLA+','PLA Matt','PLA Silk','PETG','ABS','ASA','TPU','PC','Andere'];
+const LOCS=['Regal','Trockenbox','Schublade','Andere'];
+const SLOTN=['Kobra X · 1','Kobra X · 2','Kobra X · 3','Kobra X · 4','Kobra 3 V2'];
+const VIEWS=['drucker','spulen','drucke','statistik','wartung','daten'];
+
+const S={spools:{},prints:{},maint:{},set:{printer:'Kobra X + Kobra 3 V2',slots:['','','','',''],cur:'€',lowAt:150,hoursBase:0},cloud:{},lan:''};
+let mode='server',view='drucker',loaded=false,cur=null;
+
+/* ---------- Speicher (lokaler Spulwerk-Server) ---------- */
+const queue={};let pending=0,known=-1;
+function api(method,url,body){return fetch(url,{method,cache:'no-store',headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})}
+function write(key,fn){pending++;const p=(queue[key]||Promise.resolve()).then(fn).then(d=>{if(d&&d.rev>known)known=d.rev}).catch(()=>toast('Speichern fehlgeschlagen: läuft Spulwerk auf dem PC?')).finally(()=>pending--);queue[key]=p;return p}
+function put(c,o){S[c][o.id]=o;render();const b=JSON.parse(JSON.stringify(o));write(c+o.id,()=>api('PUT',`/api/doc/${c}/${encodeURIComponent(o.id)}`,b))}
+function del(c,id){delete S[c][id];render();write(c+id,()=>api('DELETE',`/api/doc/${c}/${encodeURIComponent(id)}`))}
+function putSet(){render();const b=JSON.parse(JSON.stringify(S.set));write('set',()=>api('PUT','/api/settings',b))}
+async function pull(){const d=await api('GET','/api/state');S.spools=d.spools||{};S.prints=d.prints||{};S.maint=d.maint||{};Object.assign(S.set,d.set||{});S.cloud=d.cloud||{};S.lan=d.lan||location.origin;known=d.rev;loaded=true;render()}
+async function poll(){if(pending||cur||document.activeElement?.matches('input,textarea,select'))return;try{const d=await api('GET','/api/rev');if(d.rev!==known&&!pending)await pull()}catch(e){}}
+
+/* ---------- Helfer ---------- */
+const spools=()=>Object.values(S.spools).sort((a,b)=>(a.brand+a.material+a.color).localeCompare(b.brand+b.material+b.color));
+const prints=()=>Object.values(S.prints).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.t||0)-(a.t||0));
+const pct=s=>Math.max(0,Math.min(100,s.total?s.rest/s.total*100:0));
+const lowAt=s=>s.lowAt!==''&&s.lowAt!=null?num(s.lowAt):num(S.set.lowAt);
+const slotOf=id=>S.set.slots.indexOf(id);
+const where=s=>{const i=slotOf(s.id);return i>=0?SLOTN[i]:(s.loc||'Regal')};
+const name=s=>s?`${s.brand} ${s.material} ${s.color}`.trim():'gelöschte Spule';
+const curr=()=>S.set.cur||'€';
+const money=n=>fmt(n,2)+' '+curr();
+const hours=()=>num(S.set.hoursBase)+Object.values(S.prints).reduce((a,p)=>a+num(p.min),0)/60;
+const dur=m=>{m=Math.round(num(m));return m>=60?`${Math.floor(m/60)} h ${m%60} min`:`${m} min`};
+
+/* ---------- Render ---------- */
+function render(){
+  if(!S.set.slots||S.set.slots.length<5)S.set.slots=[...(S.set.slots||[]),'','','','',''].slice(0,5);
+  ({drucker:rDrucker,spulen:rSpulen,drucke:rDrucke,statistik:rStat,wartung:rWart,daten:rDaten})[view]();
+}
+function spoolSvg(s,i){
+  const p=s?pct(s):0,c=s?hex(s.hex):'transparent',R=40,L=2*Math.PI*R;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="rgba(255,255,255,.12)"/>
+  ${s?`<circle cx="50" cy="50" r="${R}" fill="none" stroke="${esc(c)}" stroke-width="12" stroke-dasharray="${L*p/100} ${L}" transform="rotate(-90 50 50)"/>
+  <circle cx="50" cy="50" r="${R-10}" fill="${esc(c)}" opacity=".9"/>`:'<circle cx="50" cy="50" r="30" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="2" stroke-dasharray="5 5"/><path d="M50 40v20M40 50h20" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'}
+  <circle cx="50" cy="50" r="10" fill="var(--band2)"/></svg>`;
+}
+function cloudSlot(i){const ps=S.cloud.printers||[];if(i<4){const x=ps.find(p=>/kobra x/i.test(p.name||''));return x?.ace?.find(a=>a.index===i)||null}const k=ps.find(p=>/kobra 3/i.test(p.name||''));return k?.external||null}
+function cloudSlotHtml(i,s){const c=cloudSlot(i);if(!c||!c.type)return '';const bad=s&&String(s.material).split(/[ +-]/)[0].toUpperCase()!==String(c.type).split(/[ +-]/)[0].toUpperCase();
+  return `<small style="display:block;font-size:12px"><span class="sw" style="--c:${esc(hex(c.hex))}"></span>Drucker: ${esc(c.type)}${bad?' ⚠':''}</small>`}
+function ago(t){if(!t)return'noch nie';const m=Math.round((Date.now()/1000-t)/60);return m<1?'gerade eben':m<60?`vor ${m} min`:new Date(t*1000).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
+function cloudLine(){const c=S.cloud||{};if(!c.time)return 'Anycubic Cloud: noch kein Abgleich.';
+  const run=(c.printing||[]).map(p=>`${esc(p.printer)} druckt ${esc(p.progress)} %`).join(' · ');
+  return c.ok?`Anycubic Cloud: abgeglichen ${ago(c.time)}${run?' · '+run:''}`:`Anycubic Cloud: ${esc(c.error||'Fehler')}`}
+function rDrucker(){
+  $('#slots').innerHTML=SLOTN.map((n,i)=>{const s=S.spools[S.set.slots[i]];
+    return `<button type="button" class="slot" data-a="slot" data-i="${i}" aria-label="${esc(n)}: ${esc(s?name(s):'leer')}">${spoolSvg(s,i)}<b>${esc(n)}</b><span>${s?esc(s.color||s.material):'leer'}</span><small>${s?fmt(s.rest)+' g':'&nbsp;'}</small>${cloudSlotHtml(i,s)}</button>`}).join('');
+  $('#cloudline').innerHTML=cloudLine();
+  $('#pname').textContent=S.set.printer||'Mein Drucker';
+  const ps=prints(),last=ps[0];
+  $('#pkv').innerHTML=`<div><b>${fmt(hours(),1)}</b><small>Druckstunden</small></div><div><b>${fmt(ps.length)}</b><small>Drucke</small></div><div><b>${fmt(spools().reduce((a,s)=>a+num(s.rest),0)/1000,1)} kg</b><small>auf Lager</small></div>`+(last?`<div style="flex-basis:100%"><small>Letzter Druck: ${esc(last.name)} · ${esc(pd(last.date).toLocaleDateString('de-DE'))}</small></div>`:'');
+  $('#empty').innerHTML=!spools().length&&loaded?`<div class="empty" style="margin-top:22px"><b>Noch keine Spulen.</b> Lege deine erste Spule an, importiere eine CSV unter „Daten“ oder lade Beispieldaten zum Ausprobieren.<div class="row"><button class="pri" data-a="newspool">Spule hinzufügen</button><button data-a="sample">Beispieldaten laden</button></div></div>`:(!loaded?'<p class="mut" style="margin-top:22px">Lade deine Daten …</p>':'');
+  const low=spools().filter(s=>s.rest<=lowAt(s));
+  $('#low').innerHTML=low.length?low.map(spCard).join(''):'<div class="empty">Alles im grünen Bereich. Keine Spule unter der Warngrenze.</div>';
+  $('#recent').innerHTML=ps.length?ps.slice(0,4).map(prCard).join(''):'<div class="empty">Noch keine Drucke erfasst.</div>';
+}
+function spCard(s){
+  const c=hex(s.hex),i=slotOf(s.id),low=s.rest<=lowAt(s);
+  return `<article class="sp${low?' low':''}"><span class="dot" style="--c:${esc(c)}"></span>
+  <div><b>${esc(s.brand)} ${esc(s.material)}</b> <span class="mut">${esc(s.color)}</span> ${i>=0?`<span class="tag hot">${esc(SLOTN[i])}</span>`:`<span class="tag">${esc(s.loc||'Regal')}</span>`}${low?' <span class="tag hot">fast leer</span>':''}
+  <div class="bar"><i style="width:${pct(s)}%;background:${esc(c)}"></i></div>
+  <small class="mut">${fmt(s.rest)} g von ${fmt(s.total)} g · ${fmt(pct(s))} %${num(s.price)?` · ${money(num(s.price))}`:''}${s.hum?` · ${esc(s.hum)} % rF`:''}</small></div>
+  <div class="acts"><button data-a="weigh" data-id="${esc(s.id)}">Wiegen</button><button data-a="editspool" data-id="${esc(s.id)}">Bearbeiten</button><button data-a="copyspool" data-id="${esc(s.id)}">Kopie</button><button data-a="label" data-id="${esc(s.id)}">Etikett</button><button data-a="delspool" data-id="${esc(s.id)}">Löschen</button></div></article>`;
+}
+function prCard(p){
+  const g=(p.uses||[]).reduce((a,u)=>a+num(u.g),0);
+  return `<article class="pr"><span class="dot" style="--c:${esc(hex((S.spools[p.uses?.[0]?.sid]||{}).hex||p.uses?.[0]?.hex))}"></span>
+  <div><b>${esc(p.name)}</b>${p.printer?` <span class="tag">${esc(p.printer)}</span>`:''}${p.acId?' <span class="tag">Cloud</span>':''}${p.check?' <span class="tag hot">bitte prüfen</span>':''}<br><small class="mut">${esc(pd(p.date).toLocaleDateString('de-DE'))} · ${dur(p.min)} · ${fmt(g)} g · ${money(num(p.cost))}${p.acId&&p.notes?` · ${esc(p.notes)}`:''}</small><br>
+  <small>${(p.uses||[]).map(u=>`<span class="sw" style="--c:${esc(hex(u.fileHex||u.hex))}"></span>${esc(u.sid&&S.spools[u.sid]?name(S.spools[u.sid]):u.label)}: ${fmt(u.g)} g`).join(' · ')}</small></div>
+  <div class="acts">${p.acId?`<button${p.check?' class="pri"':''} data-a="fix" data-id="${esc(p.id)}">${p.check?'Prüfen':'Spulen ändern'}</button>`:''}<button data-a="delprint" data-id="${esc(p.id)}">Löschen</button></div></article>`;
+}
+function fillSel(el,label,opts){const v=el.value;el.innerHTML=`<option value="">${label}</option>`+opts.map(o=>`<option>${esc(o)}</option>`).join('');el.value=opts.includes(v)?v:''}
+function rSpulen(){
+  const all=spools();
+  fillSel($('#sm'),'Alle Materialien',[...new Set(all.map(s=>s.material).filter(Boolean))]);
+  fillSel($('#sl'),'Alle Orte',[...new Set(all.map(where))]);
+  const q=$('#sq').value.trim().toLowerCase(),m=$('#sm').value,l=$('#sl').value;
+  const list=all.filter(s=>(!q||(s.brand+' '+s.material+' '+s.color).toLowerCase().includes(q))&&(!m||s.material===m)&&(!l||where(s)===l));
+  $('#ssum').textContent=`${list.length} von ${all.length} Spulen · ${fmt(list.reduce((a,s)=>a+num(s.rest),0)/1000,2)} kg Rest`;
+  $('#splist').innerHTML=list.length?list.map(spCard).join(''):'<div class="empty">Keine Spule gefunden.</div>';
+}
+function rCloud(){const c=S.cloud||{},chk=prints().filter(p=>p.check);
+  $('#cloudbox').innerHTML=`<h3>Anycubic Cloud</h3><p class="mut" style="margin:0 0 6px">${cloudLine()}</p>
+  <p style="margin:0">Fertige und abgebrochene Drucke werden automatisch abgezogen, solange Spulwerk auf dem PC läuft. Kobra 3 V2 zieht von der Spule im Slot „Kobra 3 V2“ ab, Kobra X von den Spulen in den Slots 1–4.</p>
+  ${chk.length?`<p style="margin:8px 0 0"><span class="tag hot">${chk.length} bitte prüfen</span> Bei Mehrfarb-Drucken ist die Slot-Zuordnung geschätzt.</p>`:''}
+  <div class="row"><button data-a="syncnow">Jetzt abgleichen</button></div>`}
+function rDrucke(){rCloud();
+  const ps=prints();
+  $('#psum').textContent=`${ps.length} Drucke · ${fmt(ps.reduce((a,p)=>a+(p.uses||[]).reduce((b,u)=>b+num(u.g),0),0)/1000,2)} kg verdruckt · ${money(ps.reduce((a,p)=>a+num(p.cost),0))}`;
+  $('#prlist').innerHTML=ps.length?ps.map(prCard).join(''):'<div class="empty">Noch keine Drucke. Erfasse nach jedem Druck die Gramm aus dem Slicer, Spulwerk zieht sie von der Spule ab.</div>';
+}
+function rStat(){
+  const ps=prints(),ss=spools(),now=new Date(),mk=d=>d.getFullYear()+'-'+d.getMonth();
+  const g=p=>(p.uses||[]).reduce((a,u)=>a+num(u.g),0);
+  const thisM=ps.filter(p=>mk(pd(p.date))===mk(now));
+  $('#kpis').innerHTML=[
+    [fmt(ss.reduce((a,s)=>a+num(s.rest),0)/1000,2)+' kg','Bestand'],
+    [money(ss.reduce((a,s)=>a+(s.total?num(s.price)*num(s.rest)/num(s.total):0),0)),'Wert im Lager'],
+    [fmt(thisM.reduce((a,p)=>a+g(p),0))+' g','Verbrauch diesen Monat'],
+    [money(thisM.reduce((a,p)=>a+num(p.cost),0)),'Kosten diesen Monat'],
+    [ps.length?money(ps.reduce((a,p)=>a+num(p.cost),0)/ps.length):'–','Ø pro Druck'],
+    [fmt(hours(),1)+' h','Druckstunden']
+  ].map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join('');
+  const ms=[];for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);ms.push({d,k:mk(d),g:0})}
+  ps.forEach(p=>{const m=ms.find(x=>x.k===mk(pd(p.date)));if(m)m.g+=g(p)});
+  const mx=Math.max(1,...ms.map(m=>m.g));
+  $('#months').innerHTML=ms.map((m,i)=>`<div class="${i===11?'cur':''}"><em>${m.g?fmt(m.g>=1000?m.g/1000:m.g,m.g>=1000?1:0)+(m.g>=1000?'k':''):''}</em><i style="height:${m.g/mx*100}%"></i><small>${m.d.toLocaleDateString('de-DE',{month:'narrow'})}</small></div>`).join('');
+  const mat={};ss.forEach(s=>mat[s.material||'?']=(mat[s.material||'?']||0)+num(s.rest));
+  const mm=Object.entries(mat).sort((a,b)=>b[1]-a[1]),mmx=Math.max(1,...mm.map(x=>x[1]));
+  $('#mats').innerHTML=mm.length?mm.map(([k,v])=>`<div class="hb"><span>${esc(k)}</span><div class="bar"><i style="width:${v/mmx*100}%;background:var(--band)"></i></div><b>${fmt(v/1000,2)} kg</b></div>`).join(''):'<span class="mut">Noch keine Spulen.</span>';
+  const cut=new Date(now);cut.setDate(cut.getDate()-60);
+  const fc=ss.map(s=>{const used=ps.filter(p=>pd(p.date)>=cut).reduce((a,p)=>a+(p.uses||[]).filter(u=>u.sid===s.id).reduce((b,u)=>b+num(u.g),0),0);const rate=used/60;return{s,days:rate>0?s.rest/rate:Infinity}}).filter(x=>isFinite(x.days)).sort((a,b)=>a.days-b.days).slice(0,8);
+  $('#fc').innerHTML=fc.length?fc.map(({s,days})=>{const d=new Date();d.setDate(d.getDate()+Math.round(days));return `<div class="hb"><span>${esc(s.color||s.material)}</span><div class="bar"><i style="width:${Math.min(100,days/90*100)}%;background:${days<14?'var(--acc)':esc(hex(s.hex))}"></i></div><b>${days<1?'heute':'~'+fmt(days)+' Tage'}</b></div><small class="mut" style="margin-top:-6px">${esc(name(s))} · leer etwa am ${d.toLocaleDateString('de-DE')}</small>`}).join(''):'<span class="mut">Prognose erscheint, sobald Drucke der letzten 60 Tage erfasst sind.</span>';
+}
+function taskState(t){
+  const h=hours(),parts=[];let due=false,soon=false;
+  if(num(t.everyH)){const left=num(t.lastH)+num(t.everyH)-h;parts.push(left<=0?`seit ${fmt(-left,1)} h fällig`:`in ${fmt(left,1)} h`);if(left<=0)due=true;else if(left<num(t.everyH)*.15)soon=true}
+  if(num(t.everyD)){const nd=pd(t.lastD);nd.setDate(nd.getDate()+num(t.everyD));const left=Math.round((nd-pd(today()))/864e5);parts.push(left<=0?`seit ${-left} Tagen fällig`:`in ${left} Tagen`);if(left<=0)due=true;else if(left<=3)soon=true}
+  return{due,soon,txt:parts.join(' · ')||'kein Intervall'};
+}
+function rWart(){
+  const ts=Object.values(S.maint).map(t=>({t,st:taskState(t)})).sort((a,b)=>b.st.due-a.st.due||b.st.soon-a.st.soon||a.t.name.localeCompare(b.t.name));
+  $('#mkpis').innerHTML=`<div><b>${fmt(hours(),1)} h</b><small>Druckstunden gesamt</small></div><div><b>${ts.filter(x=>x.st.due).length}</b><small>fällig</small></div><div><b>${ts.filter(x=>x.st.soon).length}</b><small>bald fällig</small></div>`;
+  $('#defbtn').hidden=ts.length>0;
+  $('#mlist').innerHTML=ts.length?ts.map(({t,st})=>`<article class="mt"><span class="dot" style="--c:${st.due?'var(--acc)':st.soon?'#f2b84b':'var(--ok)'}"></span>
+  <div><b>${esc(t.name)}</b> ${st.due?'<span class="tag hot">fällig</span>':''}<br><small class="mut">${esc(st.txt)} · zuletzt ${esc(pd(t.lastD).toLocaleDateString('de-DE'))}${(t.log||[]).length?` · ${t.log.length}× erledigt`:''}</small>${t.notes?`<br><small>${esc(t.notes)}</small>`:''}</div>
+  <div class="acts"><button class="pri" data-a="done" data-id="${esc(t.id)}">Erledigt</button><button data-a="edittask" data-id="${esc(t.id)}">Bearbeiten</button><button data-a="deltask" data-id="${esc(t.id)}">Löschen</button></div></article>`).join(''):'<div class="empty">Noch keine Wartungsaufgaben. Lege eigene an oder nimm die Standard-Aufgaben.</div>';
+}
+function rDaten(){
+  const f=$('#setf');if(!f.contains(document.activeElement)){$('#s-printer').value=S.set.printer||'';$('#s-cur').value=S.set.cur||'€';$('#s-low').value=S.set.lowAt??150;$('#s-hb').value=S.set.hoursBase||0}
+  const ss=spools();
+  $('#labels').innerHTML=ss.length?ss.map(s=>`<div class="lab"><div class="q" data-qr="${esc(s.id)}"></div><div><b>${esc(s.brand)} ${esc(s.material)}</b><span>${esc(s.color)} ${esc(hex(s.hex))}</span><span>${fmt(s.total)} g · ${esc(s.id)}</span></div></div>`).join(''):'<div class="empty">Noch keine Spulen.</div>';
+  $$('[data-qr]').forEach(el=>qr(el,qrUrl(el.dataset.qr)));
+  $('#store').textContent=`Deine Daten liegen auf deinem PC (Ordner app\\data, tägliche Sicherung in app\\data\\backups). Handy im selben WLAN: ${S.lan}`;
+}
+function qrUrl(id){return (S.lan||location.origin)+'/#spule='+encodeURIComponent(id)}
+function qr(el,text){try{if(window.QRCode)new QRCode(el,{text,width:168,height:168,correctLevel:QRCode.CorrectLevel.M});else el.textContent='QR'}catch(e){el.textContent='QR'}}
+
+/* ---------- Dialoge ---------- */
+const dlg=$('#dlg'),df=$('#df');
+const opt=(arr,v)=>arr.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('');
+const spOpts=v=>'<option value="">– Spule wählen –</option>'+spools().map(s=>`<option value="${esc(s.id)}"${s.id===v?' selected':''}>${esc(name(s))} (${fmt(s.rest)} g)</option>`).join('');
+const F={
+  spool(id){const s=S.spools[id]||{brand:'',material:'PLA',color:'',hex:'#2346d8',total:1000,rest:1000,tare:200,price:'',loc:'Regal',lowAt:'',hum:'',notes:''};
+    return `<h3>${id?'Spule bearbeiten':'Neue Spule'}</h3><div class="grid2">
+    <label>Marke<input name="brand" required value="${esc(s.brand)}" placeholder="z. B. Anycubic"></label>
+    <label>Material<select name="material">${opt(MATS,s.material)}</select></label>
+    <label>Farbname<input name="color" value="${esc(s.color)}" placeholder="z. B. Schwarz"></label>
+    <label>Farbe<input name="hex" type="color" value="${esc(hex(s.hex))}"></label>
+    <label>Netto-Gewicht (g)<input name="total" type="number" min="1" value="${esc(s.total)}"></label>
+    <label>Rest (g)<input name="rest" type="number" min="0" value="${esc(s.rest)}"></label>
+    <label>Leerspule (g)<input name="tare" type="number" min="0" value="${esc(s.tare)}"></label>
+    <label>Preis (${esc(curr())})<input name="price" inputmode="decimal" value="${esc(s.price)}"></label>
+    <label>Lagerort<select name="loc">${opt(LOCS,s.loc)}</select></label>
+    <label>Warnen ab (g)<input name="lowAt" type="number" min="0" value="${esc(s.lowAt)}" placeholder="${esc(S.set.lowAt)}"></label>
+    <label>Feuchte (% rF)<input name="hum" type="number" min="0" max="100" value="${esc(s.hum)}"></label>
+    <label>Notiz<input name="notes" value="${esc(s.notes)}"></label></div>`},
+  print(){const sl=S.set.slots.filter(x=>S.spools[x]);
+    return `<h3>Druck erfassen</h3><label>Was wurde gedruckt?<input name="name" required placeholder="z. B. Benchy"></label>
+    <div class="grid2"><label>Datum<input name="date" type="date" value="${today()}"></label><label>Dauer (Stunden)<input name="h" type="number" min="0" value="0"></label><label>Dauer (Minuten)<input name="m" type="number" min="0" max="59" value="0"></label></div>
+    <p class="mut" style="margin:0">Gramm pro Spule aus dem Slicer oder der Drucker-App. Wird direkt vom Rest abgezogen.</p>
+    ${[0,1,2,3].map(i=>`<div class="use"><select name="sid${i}" aria-label="Spule ${i+1}">${spOpts(i===0?(sl[0]||''):'')}</select><input name="g${i}" type="number" min="0" step="0.1" placeholder="Gramm" aria-label="Gramm ${i+1}"></div>`).join('')}
+    <label>Notiz<input name="notes"></label>`},
+  weigh(id){const s=S.spools[id];return `<h3>Spule wiegen</h3><p class="mut" style="margin:0">${esc(name(s))} · Leerspule ${fmt(s.tare)} g</p>
+    <label>Gewicht auf der Waage (g, mit Spule)<input name="gross" type="number" min="0" autofocus></label>
+    <p class="big" id="wres">${fmt(s.rest)} g Rest</p>`},
+  slot(i){const id=S.set.slots[i];return `<h3>${esc(SLOTN[i])}</h3><label>Spule in diesem Slot<select name="sid">${spOpts(id).replace('– Spule wählen –','– leer –')}</select></label><p class="mut" style="margin:0">Eine Spule kann nur in einem Slot stecken. Beim Tausch wandert die alte Spule zurück an ihren Lagerort.</p>`},
+  task(id){const t=S.maint[id]||{name:'',everyH:'',everyD:'',lastD:today(),lastH:Math.round(hours()*10)/10,notes:''};
+    return `<h3>${id?'Aufgabe bearbeiten':'Neue Wartungsaufgabe'}</h3><label>Aufgabe<input name="name" required value="${esc(t.name)}" placeholder="z. B. Düse reinigen"></label>
+    <div class="grid2"><label>Alle … Druckstunden<input name="everyH" type="number" min="0" value="${esc(t.everyH)}"></label><label>oder alle … Tage<input name="everyD" type="number" min="0" value="${esc(t.everyD)}"></label>
+    <label>Zuletzt am<input name="lastD" type="date" value="${esc(t.lastD)}"></label><label>bei Druckstunden<input name="lastH" type="number" min="0" step="0.1" value="${esc(t.lastH)}"></label></div>
+    <label>Notiz<input name="notes" value="${esc(t.notes)}"></label>`},
+  label(id){const s=S.spools[id];return `<h3>Etikett</h3><div class="lab"><div class="q" id="oneqr"></div><div><b>${esc(s.brand)} ${esc(s.material)}</b><span>${esc(s.color)} ${esc(hex(s.hex))}</span><span>${fmt(s.total)} g · ${esc(s.id)}</span></div></div>`},
+  spoolcard(id){const s=S.spools[id];return `<h3>${esc(name(s))}</h3><div class="sp" style="border:0;padding:0"><span class="dot" style="--c:${esc(hex(s.hex))}"></span><div><div class="bar"><i style="width:${pct(s)}%;background:${esc(hex(s.hex))}"></i></div><small class="mut">${fmt(s.rest)} g von ${fmt(s.total)} g · ${esc(where(s))}</small></div></div>
+    <label>Neu gewogen? Gewicht mit Spule (g)<input name="gross" type="number" min="0" inputmode="numeric"></label><p class="mut" style="margin:0">Leerspule ${fmt(s.tare)} g wird abgezogen. Leer lassen, wenn du nur nachschauen willst.</p>
+    <div class="row" style="margin-top:0"><button type="button" data-a="editspool" data-id="${esc(s.id)}">Bearbeiten</button>${SLOTN.map((n,i)=>`<button type="button" data-a="toslot" data-id="${esc(s.id)}" data-i="${i}">${esc(n)}</button>`).join('')}</div>`},
+  fix(id){const p=S.prints[id];return `<h3>Spulen prüfen</h3><p class="mut" style="margin:0">${esc(p.name)}<br>Die Cloud speichert nicht, welche Datei-Farbe in welchen Slot ging. Links siehst du die Farbe aus der Datei, rechts die Spule, von der abgezogen wurde. Ändern bucht die Gramm um.</p>
+    ${(p.uses||[]).map((u,i)=>`<div class="use" style="grid-template-columns:auto minmax(0,1fr) 6em;align-items:center"><span class="dot" style="--c:${esc(hex(u.fileHex||u.hex))};width:30px;height:30px" title="Farbe in der Datei"></span><select name="sid${i}" aria-label="Spule für Farbe ${i+1}">${spOpts(u.sid).replace('– Spule wählen –','– keine Spule –')}</select><input name="g${i}" type="number" min="0" step="0.1" value="${esc(u.g)}" aria-label="Gramm ${i+1}"></div>${u.fileMat?`<small class="mut" style="margin-top:-8px">Datei: ${esc(u.fileMat)}${u.slot!=null?` · vermutet ${esc(SLOTN[u.slot]||'')}`:''}</small>`:''}`).join('')}`},
+  ask(a){return `<h3>${esc(a.title)}</h3><p style="margin:0">${esc(a.text)}</p>`}
+};
+const SAVE={spool:'Speichern',print:'Speichern und abziehen',weigh:'Übernehmen',slot:'Übernehmen',task:'Speichern',label:'',fix:'Übernehmen',spoolcard:'Speichern',ask:'Ja, löschen'};
+function open(kind,arg,vals){
+  cur={kind,arg};
+  df.innerHTML=F[kind](arg)+`<div class="ft"><button type="button" data-a="close">${SAVE[kind]?'Abbrechen':'Schliessen'}</button>${SAVE[kind]?`<button class="pri">${SAVE[kind]}</button>`:''}</div>`;
+  if(vals)for(const[k,v]of Object.entries(vals)){const e=df.elements[k];if(e){if(e.type==='checkbox')e.checked=!!v;else e.value=v}}
+  if(kind==='label')qr($('#oneqr'),qrUrl(arg));
+  if(kind==='weigh')df.elements.gross.oninput=wcalc,wcalc();
+  try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}
+}
+function wcalc(){const s=S.spools[cur.arg],g=df.elements.gross.value;$('#wres').textContent=g===''?`${fmt(s.rest)} g Rest`:`${fmt(Math.max(0,num(g)-num(s.tare)))} g Rest`}
+function close(){cur=null;dlg.close?.();dlg.removeAttribute('open')}
+dlg.addEventListener('close',()=>{cur=null});
+const vals=()=>Object.fromEntries([...df.elements].filter(e=>e.name).map(e=>[e.name,e.type==='checkbox'?e.checked:e.value]));
+
+df.addEventListener('submit',e=>{
+  e.preventDefault();if(!cur)return;const v=vals(),{kind,arg}=cur;
+  if(kind==='spool'){const o={...(S.spools[arg]||{id:nid(),created:today()}),brand:v.brand.trim(),material:v.material,color:v.color.trim(),hex:hex(v.hex),total:num(v.total)||1000,rest:Math.max(0,num(v.rest)),tare:num(v.tare),price:v.price===''?'':num(v.price),loc:v.loc,lowAt:v.lowAt===''?'':num(v.lowAt),hum:v.hum,notes:v.notes};put('spools',o);toast(arg?'Spule gespeichert':'Spule angelegt')}
+  if(kind==='print'){const uses=[];let cost=0;
+    for(let i=0;i<4;i++){const s=S.spools[v['sid'+i]],g=num(v['g'+i]);if(s&&g>0){uses.push({sid:s.id,g,label:name(s),hex:hex(s.hex)});cost+=s.total?num(s.price)/num(s.total)*g:0;put('spools',{...s,rest:Math.max(0,Math.round((num(s.rest)-g)*10)/10)})}}
+    if(!uses.length){toast('Bitte mindestens eine Spule mit Gramm angeben');return}
+    put('prints',{id:nid(),name:v.name.trim(),date:v.date||today(),min:num(v.h)*60+num(v.m),uses,cost:Math.round(cost*100)/100,notes:v.notes,t:Date.now()});toast(`${fmt(uses.reduce((a,u)=>a+u.g,0))} g abgezogen`)}
+  if(kind==='weigh'){if(v.gross!==''){const s=S.spools[arg];put('spools',{...s,rest:Math.max(0,num(v.gross)-num(s.tare))});toast('Restgewicht aktualisiert')}}
+  if(kind==='slot'){const sl=[...S.set.slots];const j=sl.indexOf(v.sid);if(v.sid&&j>=0)sl[j]='';sl[arg]=v.sid;S.set.slots=sl;putSet()}
+  if(kind==='task'){const o={...(S.maint[arg]||{id:nid(),log:[]}),name:v.name.trim(),everyH:v.everyH===''?'':num(v.everyH),everyD:v.everyD===''?'':num(v.everyD),lastD:v.lastD||today(),lastH:num(v.lastH),notes:v.notes};put('maint',o)}
+  if(kind==='spoolcard'&&v.gross!==''){const s=S.spools[arg];put('spools',{...s,rest:Math.max(0,num(v.gross)-num(s.tare))});toast('Restgewicht aktualisiert')}
+  if(kind==='fix'){const p=S.prints[arg],back={},take={};let cost=0;
+    (p.uses||[]).forEach(u=>{if(u.sid)back[u.sid]=(back[u.sid]||0)+num(u.g)});
+    const uses=(p.uses||[]).map((u,i)=>{const s=S.spools[v['sid'+i]],g=num(v['g'+i]);if(s){take[s.id]=(take[s.id]||0)+g;cost+=s.total&&s.price!==''?num(s.price)/num(s.total)*g:0}return{...u,sid:s?s.id:'',g,label:s?name(s):u.label,hex:s?hex(s.hex):u.hex}});
+    new Set([...Object.keys(back),...Object.keys(take)]).forEach(id=>{const s=S.spools[id];if(!s)return;const d=(back[id]||0)-(take[id]||0);if(Math.abs(d)>0.001)put('spools',{...s,rest:Math.max(0,Math.min(num(s.total),Math.round((num(s.rest)+d)*10)/10))})});
+    put('prints',{...p,uses,cost:Math.round(cost*100)/100,check:uses.some(u=>!u.sid),notes:String(p.notes||'').replace(/ ?·? ?Slot-Zuordnung geschätzt/,'').replace(/^ · /,'')||'Anycubic Cloud'});toast('Gespeichert')}
+  if(kind==='ask')arg.yes();
+  close();
+});
+
+/* ---------- Aktionen ---------- */
+function ask(title,text,yes){open('ask',{title,text,yes})}
+const A={
+  close,newspool:()=>open('spool',''),fix:id=>open('fix',id),syncnow:()=>{api('POST','/api/sync').then(()=>toast('Abgleich gestartet, dauert ein paar Sekunden')).catch(()=>toast('Server nicht erreichbar'));setTimeout(pull,8000)},
+  toslot:(id,el)=>{const i=+el.dataset.i,sl=S.set.slots.map(x=>x===id?'':x);sl[i]=id;S.set.slots=sl;putSet();close();toast(`In ${SLOTN[i]} eingelegt`)},
+  copyspool:id=>{const s=S.spools[id];open('spool','',{brand:s.brand,material:s.material,color:s.color,hex:hex(s.hex),total:s.total,rest:s.total,tare:s.tare,price:s.price,loc:s.loc,lowAt:s.lowAt,hum:'',notes:''})},editspool:id=>open('spool',id),weigh:id=>open('weigh',id),label:id=>open('label',id),
+  newprint:()=>{if(!spools().length){toast('Lege zuerst eine Spule an');return}open('print')},
+  slot:(id,el)=>open('slot',+el.dataset.i),newtask:()=>open('task',''),edittask:id=>open('task',id),
+  delspool:id=>ask('Spule löschen?',`${name(S.spools[id])} wird endgültig entfernt. Erfasste Drucke bleiben erhalten.`,()=>{const sl=S.set.slots.map(x=>x===id?'':x);if(sl.join()!==S.set.slots.join()){S.set.slots=sl;putSet()}del('spools',id)}),
+  delprint:id=>{const p=S.prints[id];ask('Druck löschen?',`„${p.name}“ wird entfernt und die ${fmt((p.uses||[]).reduce((a,u)=>a+num(u.g),0))} g werden den Spulen wieder gutgeschrieben.`,()=>{(p.uses||[]).forEach(u=>{const s=S.spools[u.sid];if(s)put('spools',{...s,rest:Math.min(num(s.total),num(s.rest)+num(u.g))})});del('prints',id)})},
+  deltask:id=>ask('Aufgabe löschen?',`„${S.maint[id].name}“ samt Verlauf wird entfernt.`,()=>del('maint',id)),
+  done:id=>{const t=S.maint[id],h=Math.round(hours()*10)/10;put('maint',{...t,lastD:today(),lastH:h,log:[...(t.log||[]),{d:today(),h}].slice(-30)});toast('Als erledigt eingetragen')},
+  deftasks:()=>{const h=Math.round(hours()*10)/10;[['Druckbett reinigen',20,''],['Düse reinigen / Cold Pull',50,''],['Riemenspannung prüfen',200,''],['Z-Achse und Führungen schmieren',300,''],['Düse wechseln',500,''],['Trockenmittel im Trockenbox tauschen','',30]].forEach(([n,eh,ed])=>put('maint',{id:nid(),name:n,everyH:eh,everyD:ed,lastD:today(),lastH:h,notes:'',log:[]}))},
+  sample:()=>{const sp=[['Anycubic','PLA','Schwarz','#1b1b1f',1000,640,15.99],['Anycubic','PLA','Weiss','#f2f2ee',1000,120,15.99],['Sunlu','PETG','Transparent Blau','#3d7fd9',1000,880,17.49],['Elegoo','PLA Matt','Grau','#7d8088',1000,410,14.99],['Polymaker','PLA Silk','Gold','#c99a2e',1000,1000,22.9],['Anycubic','TPU','Rot','#d63a2f',500,260,19.99]].map(([b,m,c,h,t,r,p],i)=>({id:nid()+i,brand:b,material:m,color:c,hex:h,total:t,rest:r,tare:200,price:p,loc:i===4?'Trockenbox':'Regal',lowAt:'',hum:'',notes:'Beispiel',created:today()}));
+    sp.forEach(s=>put('spools',s));S.set.slots=[sp[0].id,sp[1].id,sp[2].id,sp[3].id,''];putSet();
+    const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+    [['Kabelhalter (Beispiel)',2,42,0,18.4],['Benchy (Beispiel)',9,48,1,12.1],['Werkzeugbox (Beispiel)',20,310,0,96.2]].forEach(([n,dd,m,si,g])=>{const s=sp[si];put('prints',{id:nid(),name:n,date:d(dd),min:m,uses:[{sid:s.id,g,label:name(s),hex:s.hex}],cost:Math.round(s.price/s.total*g*100)/100,notes:'',t:Date.now()-dd})});
+    toast('Beispieldaten geladen')},
+  import:()=>doImport($('#csvin').value),
+  expcsv:()=>{const rows=[['Marke','Material','Farbe','Hex','Gesamt','Rest','Leerspule','Preis','Ort'],...spools().map(s=>[s.brand,s.material,s.color,hex(s.hex),s.total,s.rest,s.tare,s.price,where(s)])];copy(rows.map(r=>r.map(c=>/[;"\n]/.test(String(c??''))?'"'+String(c).replace(/"/g,'""')+'"':c??'').join(';')).join('\n'))},
+  expjson:()=>copy(JSON.stringify({app:'spulwerk',v:1,spools:S.spools,prints:S.prints,maint:S.maint,set:S.set})),
+  restore:()=>{let d;try{d=JSON.parse($('#out').value)}catch(e){toast('Kein gültiges Backup im Feld');return}if(d?.app!=='spulwerk'){toast('Kein Spulwerk-Backup');return}
+    ask('Backup einspielen?','Einträge aus dem Backup werden übernommen und gleichnamige überschrieben. Bestehende andere Einträge bleiben.',()=>{for(const c of['spools','prints','maint'])Object.values(d[c]||{}).forEach(o=>o&&o.id&&put(c,o));if(d.set){Object.assign(S.set,d.set);putSet()}toast('Backup eingespielt')})}
+};
+async function copy(t){$('#out').value=t;try{await navigator.clipboard.writeText(t);toast('In die Zwischenablage kopiert')}catch(e){toast('Steht im Feld unten zum Kopieren');$('#out').select()}}
+function parseCSV(t){const d=(t.split('\n')[0].match(/;/g)||[]).length>=(t.split('\n')[0].match(/,/g)||[]).length?';':',';const rows=[];let r=[''],q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'&&t[i+1]==='"'){r[r.length-1]+='"';i++}else if(c==='"')q=false;else r[r.length-1]+=c}else if(c==='"')q=true;else if(c===d)r.push('');else if(c==='\n'){rows.push(r);r=['']}else if(c!=='\r')r[r.length-1]+=c}
+  rows.push(r);return rows.filter(x=>x.some(c=>c.trim()))}
+function doImport(t){
+  const rows=parseCSV(t.trim());if(rows.length<2){$('#impmsg').textContent='Mindestens eine Kopfzeile und eine Datenzeile nötig.';return}
+  const h=rows[0].map(x=>x.trim().toLowerCase());
+  const f=(...k)=>h.findIndex(x=>k.some(w=>x.includes(w)));
+  const ix={brand:f('marke','vendor','hersteller','brand'),material:f('material'),color:f('farbe','color_name','color','name'),hex:f('hex','color_hex'),total:f('gesamt','initial_weight','netto','weight','gewicht'),rest:f('rest','remaining'),tare:f('leerspule','spool_weight','tare'),price:f('preis','price'),loc:f('ort','location','lager')};
+  if(ix.hex===ix.color)ix.color=f('farbe','color_name');
+  let n=0;rows.slice(1).forEach(r=>{const g=k=>ix[k]>=0?(r[ix[k]]||'').trim():'';
+    let hx=g('hex');if(hx&&hx[0]!=='#')hx='#'+hx;const total=num(g('total'))||1000;
+    put('spools',{id:nid()+n,brand:g('brand')||'Unbekannt',material:g('material')||'PLA',color:g('color'),hex:hex(hx),total,rest:g('rest')===''?total:num(g('rest')),tare:num(g('tare'))||200,price:g('price')===''?'':num(g('price')),loc:LOCS.includes(g('loc'))?g('loc'):'Regal',lowAt:'',hum:'',notes:'Import',created:today()});n++});
+  $('#impmsg').textContent=`${n} Spulen importiert.`;$('#csvin').value='';
+}
+$('#csvfile').addEventListener('change',async e=>{const f=e.target.files[0];if(f){$('#csvin').value=await f.text();$('#impmsg').textContent=`${f.name} geladen. Prüfen und auf Importieren tippen.`}});
+$('#setf').addEventListener('submit',e=>{e.preventDefault();Object.assign(S.set,{printer:$('#s-printer').value.trim()||'Mein Drucker',cur:$('#s-cur').value.trim()||'€',lowAt:num($('#s-low').value),hoursBase:num($('#s-hb').value)});document.activeElement?.blur();putSet();toast('Einstellungen gespeichert')});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!A[b.dataset.a])return;e.preventDefault();A[b.dataset.a](b.dataset.id,b)});
+['sq','sm','sl'].forEach(i=>$('#'+i).addEventListener('input',rSpulen));
+
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
+
+/* ---------- Navigation ---------- */
+function go(){let h=location.hash.slice(1);if(h.startsWith('spule=')){const id=decodeURIComponent(h.slice(6));history.replaceState(null,'','#spulen');h='spulen';setTimeout(function w(){if(!loaded)return setTimeout(w,300);if(S.spools[id])open('spoolcard',id);else toast('Spule nicht gefunden')},0)}view=VIEWS.includes(h)?h:'drucker';$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));$$('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+view));render()}
+addEventListener('hashchange',go);
+
+/* ---------- Start ---------- */
+async function boot(){go();try{await pull()}catch(e){$('#empty').innerHTML='<div class="empty" style="margin-top:22px"><b>Spulwerk-Server nicht erreichbar.</b> Starte auf dem PC <b>start.bat</b> und lade die Seite neu.</div>'}setInterval(poll,5000)}
+boot();
+}
+</script>
+</body>
+</html>
