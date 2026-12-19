@@ -85,39 +85,49 @@ def ts(v):
         return "?"
 
 
-async def main():
-    try:
-        import aiohttp
-        from anycubic_cloud_api import AnycubicAPI, AnycubicAuthMode
-    except ImportError:
-        print("Bibliothek fehlt. Bitte anycubic_test.bat starten (installiert sie automatisch).")
-        return
-
+async def login(session, jar):
+    """Mit dem Slicer-Token anmelden. Liefert die API oder None."""
+    from anycubic_cloud_api import AnycubicAPI, AnycubicAuthMode
     tokens = find_tokens()
     if not tokens:
         print("\nKein gueltiger Token gefunden.")
         print("-> Anycubic Slicer Next starten, einloggen, Drucker muss sichtbar sein. Dann nochmal starten.")
-        return
+        return None
     print(f"{len(tokens)} gueltige(r) Token gefunden, probiere ...")
+    for tok in tokens[:5]:
+        cand = AnycubicAPI(session=session, cookie_jar=jar)
+        cand.set_authentication(auth_token=tok, auth_mode=AnycubicAuthMode.SLICER)
+        try:
+            if await cand.check_api_tokens():
+                print("Anmeldung bei der Anycubic-Cloud: OK\n")
+                return cand
+        except Exception as exc:  # noqa: BLE001
+            print(f"  Token abgelehnt ({type(exc).__name__})")
+    print("\nDie Cloud hat keinen Token angenommen.")
+    print("-> Im Slicer ab- und wieder anmelden, dann nochmal starten.")
+    return None
+
+
+def run(coro):
+    """asyncio starten, unter Windows mit Selector-Loop (ohne Deprecation-Warnung)."""
+    if sys.platform == "win32":
+        return asyncio.run(coro, loop_factory=asyncio.SelectorEventLoop)
+    return asyncio.run(coro)
+
+
+async def main():
+    try:
+        import aiohttp
+        import anycubic_cloud_api  # noqa: F401
+    except ImportError:
+        print("Bibliothek fehlt. Bitte anycubic_test.bat starten (installiert sie automatisch).")
+        return
 
     jar = aiohttp.CookieJar()
     async with aiohttp.ClientSession(cookie_jar=jar) as session:
-        api = None
-        for tok in tokens[:5]:
-            cand = AnycubicAPI(session=session, cookie_jar=jar)
-            cand.set_authentication(auth_token=tok, auth_mode=AnycubicAuthMode.SLICER)
-            try:
-                if await cand.check_api_tokens():
-                    api = cand
-                    break
-            except Exception as exc:  # noqa: BLE001
-                print(f"  Token abgelehnt ({type(exc).__name__})")
+        api = await login(session, jar)
         if api is None:
-            print("\nDie Cloud hat keinen Token angenommen.")
-            print("-> Im Slicer ab- und wieder anmelden, dann nochmal starten.")
             return
-        print("Anmeldung bei der Anycubic-Cloud: OK\n")
-
         resp = await api.list_all_projects(page=1, raw_data=True)
         projects = (resp or {}).get("data") or []
         with open(os.path.join(HERE, "anycubic_historie.json"), "w", encoding="utf-8") as fh:
@@ -144,6 +154,4 @@ async def main():
 
 
 if __name__ == "__main__":
-    if sys.platform == "win32":
-        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
-    asyncio.run(main())
+    run(main())

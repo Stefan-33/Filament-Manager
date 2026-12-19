@@ -8,7 +8,7 @@ if errorlevel 1 (
   exit /b 1
 )
 echo Installiere/aktualisiere die Bibliothek (einmalig, dauert kurz) ...
-py -m pip install --user --quiet --upgrade anycubic-cloud-api aiohttp
+py -m pip install --user --quiet --upgrade --no-warn-script-location anycubic-cloud-api aiohttp
 echo.
 py anycubic_test.py
 echo.
