@@ -70,7 +70,7 @@ nav a.on{background:var(--bg);color:var(--ink);opacity:1}
 <main>
 <section class="view" id="v-drucker">
   <div class="hero"><div class="wrap">
-    <div><div class="slots" id="slots"></div><p class="note">Tippe auf einen Slot, um eine Spule einzulegen oder zu tauschen.</p><p class="note" id="cloudline"></p></div>
+    <div><div class="slots" id="slots"></div><p class="note">Tippe auf einen Slot, um eine Spule einzulegen oder zu tauschen.</p><p class="note" id="cloudline"></p><div id="fromcloud" style="margin-top:10px"></div></div>
     <div>
       <div class="pname" id="pname"></div>
       <div class="kv" id="pkv"></div>
@@ -262,6 +262,8 @@ function spoolSvg(s,i){
   <circle cx="50" cy="50" r="10" fill="var(--band2)"/></svg>`;
 }
 function cloudSlot(i){const ps=S.cloud.printers||[];if(i<4){const x=ps.find(p=>/kobra x/i.test(p.name||''));return x?.ace?.find(a=>a.index===i)||null}const k=ps.find(p=>/kobra 3/i.test(p.name||''));return k?.external||null}
+const CNAMES=[['Schwarz',[20,20,20]],['Weiss',[245,245,245]],['Grau',[128,128,128]],['Silber',[192,192,192]],['Rot',[200,30,30]],['Orange',[255,130,0]],['Gelb',[250,215,0]],['Grün',[0,150,57]],['Hellgrün',[140,210,80]],['Blau',[30,80,200]],['Hellblau',[120,190,240]],['Lila',[120,60,170]],['Pink',[240,120,180]],['Braun',[120,75,45]],['Hellbraun',[150,120,100]],['Beige',[215,190,150]],['Gold',[200,160,50]],['Bronze',[150,100,60]]];
+function cname(h){const c=[1,3,5].map(i=>parseInt(hex(h).slice(i,i+2),16));let b='',bd=1e9;for(const[n,v]of CNAMES){const d=(c[0]-v[0])**2*2+(c[1]-v[1])**2*4+(c[2]-v[2])**2*3;if(d<bd){bd=d;b=n}}return b}
 function cloudSlotHtml(i,s){const c=cloudSlot(i);if(!c||!c.type)return '';const bad=s&&String(s.material).split(/[ +-]/)[0].toUpperCase()!==String(c.type).split(/[ +-]/)[0].toUpperCase();
   return `<small style="display:block;font-size:12px"><span class="sw" style="--c:${esc(hex(c.hex))}"></span>Drucker: ${esc(c.type)}${bad?' ⚠':''}</small>`}
 function ago(t){if(!t)return'noch nie';const m=Math.round((Date.now()/1000-t)/60);return m<1?'gerade eben':m<60?`vor ${m} min`:new Date(t*1000).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
@@ -272,6 +274,8 @@ function rDrucker(){
   $('#slots').innerHTML=SLOTN.map((n,i)=>{const s=S.spools[S.set.slots[i]];
     return `<button type="button" class="slot" data-a="slot" data-i="${i}" aria-label="${esc(n)}: ${esc(s?name(s):'leer')}">${spoolSvg(s,i)}<b>${esc(n)}</b><span>${s?esc(s.color||s.material):'leer'}</span><small>${s?fmt(s.rest)+' g':'&nbsp;'}</small>${cloudSlotHtml(i,s)}</button>`}).join('');
   $('#cloudline').innerHTML=cloudLine();
+  const miss=SLOTN.map((_,i)=>i).filter(i=>!S.spools[S.set.slots[i]]&&cloudSlot(i)?.type);
+  $('#fromcloud').innerHTML=miss.length?`<button class="pri" data-a="fromcloud">${miss.length} eingelegte Spule${miss.length>1?'n':''} vom Drucker übernehmen</button>`:'';
   $('#pname').textContent=S.set.printer||'Mein Drucker';
   const ps=prints(),last=ps[0];
   $('#pkv').innerHTML=`<div><b>${fmt(hours(),1)}</b><small>Druckstunden</small></div><div><b>${fmt(ps.length)}</b><small>Drucke</small></div><div><b>${fmt(spools().reduce((a,s)=>a+num(s.rest),0)/1000,1)} kg</b><small>auf Lager</small></div>`+(last?`<div style="flex-basis:100%"><small>Letzter Druck: ${esc(last.name)} · ${esc(pd(last.date).toLocaleDateString('de-DE'))}</small></div>`:'');
@@ -442,6 +446,9 @@ df.addEventListener('submit',e=>{
 function ask(title,text,yes){open('ask',{title,text,yes})}
 const A={
   close,newspool:()=>open('spool',''),fix:id=>open('fix',id),syncnow:()=>{api('POST','/api/sync').then(()=>toast('Abgleich gestartet, dauert ein paar Sekunden')).catch(()=>toast('Server nicht erreichbar'));setTimeout(pull,8000)},
+  fromcloud:()=>{const sl=[...S.set.slots];let n=0;SLOTN.forEach((_,i)=>{const c=cloudSlot(i);if(S.spools[sl[i]]||!c?.type)return;const mat=MATS.find(m=>m.toUpperCase()===String(c.type).toUpperCase())||'Andere';const b=String(c.brand||'').trim();
+    const o={id:nid()+i,brand:b?b[0].toUpperCase()+b.slice(1):'Unbekannt',material:mat,color:cname(c.hex),hex:hex(c.hex),total:1000,rest:1000,tare:200,price:'',loc:'Regal',lowAt:'',hum:'',notes:'Vom Drucker übernommen: bitte wiegen',created:today()};put('spools',o);sl[i]=o.id;n++});
+    S.set.slots=sl;putSet();toast(`${n} Spulen angelegt. Bitte jede einmal wiegen.`)},
   toslot:(id,el)=>{const i=+el.dataset.i,sl=S.set.slots.map(x=>x===id?'':x);sl[i]=id;S.set.slots=sl;putSet();close();toast(`In ${SLOTN[i]} eingelegt`)},
   copyspool:id=>{const s=S.spools[id];open('spool','',{brand:s.brand,material:s.material,color:s.color,hex:hex(s.hex),total:s.total,rest:s.total,tare:s.tare,price:s.price,loc:s.loc,lowAt:s.lowAt,hum:'',notes:''})},editspool:id=>open('spool',id),weigh:id=>open('weigh',id),label:id=>open('label',id),
   newprint:()=>{if(!spools().length){toast('Lege zuerst eine Spule an');return}open('print')},
