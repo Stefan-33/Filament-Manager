@@ -130,7 +130,16 @@ def make_app(db_path=DB_PATH):
 
 
 def main():
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
+    fmt = dict(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
+    if sys.stdout is None or sys.stderr is None:
+        # Ohne Fenster gestartet (Autostart): Meldungen in eine Datei schreiben.
+        os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+        logfile = os.path.join(os.path.dirname(DB_PATH), "spulwerk.log")
+        if os.path.exists(logfile) and os.path.getsize(logfile) > 1_000_000:
+            os.replace(logfile, logfile + ".alt")
+        logging.basicConfig(filename=logfile, encoding="utf-8", **fmt)
+    else:
+        logging.basicConfig(**fmt)
     logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
     print("=" * 60)
     print(" Spulwerk laeuft. Dieses Fenster offen lassen.")

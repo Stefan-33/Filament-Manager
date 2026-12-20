@@ -12,6 +12,17 @@ oder abgebrochener Drucke automatisch von der richtigen Spule ab.
 
 Der Anycubic Slicer muss auf diesem PC einmal angemeldet sein. Spulwerk nimmt dessen Anmeldung.
 
+## Automatisch beim Hochfahren starten
+
+1. Doppelklick auf **`autostart_einrichten.bat`** (einmalig).
+2. Ab jetzt startet Spulwerk bei jeder Anmeldung am PC **unsichtbar im Hintergrund** – kein schwarzes Fenster mehr.
+3. Öffnen am PC: `http://localhost:8765` (als Lesezeichen speichern) oder wie gewohnt `start.bat` – die merkt, dass Spulwerk schon läuft, und öffnet nur den Browser.
+4. Handy-Adresse: steht in Spulwerk unter **Daten**.
+
+- Beenden: **`spulwerk_beenden.bat`**
+- Autostart wieder ausschalten: **`autostart_entfernen.bat`**
+- Meldungen im Hintergrund-Betrieb: `app\data\spulwerk.log`
+
 ## Alte Spulwerk-Daten übernehmen
 1. Im alten Spulwerk: **Daten → Komplettes Backup kopieren**.
 2. Im neuen Spulwerk: **Daten**, Text ins Feld einfügen, **Backup einspielen**.
