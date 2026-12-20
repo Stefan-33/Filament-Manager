@@ -14,6 +14,7 @@ import sys
 from aiohttp import ClientSession, web
 
 from cloud import CloudSync
+import notify
 from store import COLLECTIONS, Store
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -86,6 +87,26 @@ async def put_settings(request):
         raise web.HTTPBadRequest()
     request.app["store"].save_settings(s)
     return web.json_response({"rev": request.app["store"].rev()})
+
+
+@routes.post("/api/notify-test")
+async def notify_test(request):
+    body = await request.json()
+    cfg = dict(request.app["store"].settings())
+    if isinstance(body, dict) and body.get("ntfy"):
+        cfg["ntfy"] = body["ntfy"]
+    if not notify.topic_of(cfg):
+        return web.json_response({"ok": False, "error": "Kein gültiges Thema"})
+    session = request.app.get("http")
+    own = session is None
+    if own:
+        session = ClientSession()
+    try:
+        ok = await notify.send(session, cfg, "Spulwerk", "Test: Die Handy-Nachrichten funktionieren.", ["tada"])
+    finally:
+        if own:
+            await session.close()
+    return web.json_response({"ok": ok, "error": "" if ok else "ntfy nicht erreichbar"})
 
 
 @routes.post("/api/sync")

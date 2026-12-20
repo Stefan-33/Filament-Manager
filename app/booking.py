@@ -188,3 +188,37 @@ def book(project, slots, spools, ace_slots):
         "t": int(datetime.now().timestamp() * 1000),
     }
     return doc, deltas
+
+
+def need(project, ace_slots):
+    """Restbedarf eines laufenden Drucks: [{"slot", "g", "fileHex"}], g = noch fehlende Gramm."""
+    sp = parse(project.get("slice_param"))
+    paints = (sp.get("paint_infos") if isinstance(sp, dict) else None) or []
+    try:
+        left = 1 - max(0.0, min(100.0, float(project.get("progress") or 0))) / 100
+    except (TypeError, ValueError):
+        left = 1.0
+    kobra3 = is_kobra3(project)
+    out = {}
+    for p in paints:
+        grams = float(p.get("filament_used") or 0) * left
+        if grams <= 0:
+            continue
+        slot = KOBRA3_SLOT if kobra3 else guess_slot(p, ace_slots)
+        if slot is None:
+            continue
+        e = out.setdefault(slot, {"slot": slot, "g": 0.0, "fileHex": to_hex(p.get("paint_color"))})
+        e["g"] += grams
+    return [dict(e, g=round(e["g"])) for e in out.values()]
+
+
+def shortages(needs, slots, spools):
+    """Slots, deren Spule fuer den Restbedarf nicht reicht."""
+    out = []
+    for n in needs:
+        sid = slots[n["slot"]] if n["slot"] < len(slots) else ""
+        sp = spools.get(sid) if sid else None
+        if sp is not None and float(sp.get("rest") or 0) < n["g"]:
+            out.append({"slot": n["slot"], "need": n["g"], "rest": round(float(sp.get("rest") or 0)),
+                        "name": spool_name(sp)})
+    return out

@@ -41,6 +41,22 @@ Der Anycubic Slicer muss auf diesem PC einmal angemeldet sein. Spulwerk nimmt de
 - **Etikett** druckt einen QR-Code. Mit der Handy-Kamera scannen: die Spule öffnet sich,
   du kannst sie wiegen oder direkt in einen Slot legen.
 
+## Einkaufsliste, Bestand und Preise
+
+- **Spulen → Einkaufsliste:** Sorten (Marke + Material + Farbe), von denen zusammen nur noch wenig da ist. Neue Ersatzspulen im Regal werden mitgezählt. Die Grenze stellst du unter Daten → „Warnen ab Restgewicht“ ein.
+- **Spulen → Bestand nach Sorte:** gleiche Spulen zusammengefasst, z. B. „2 Spulen · 1 angefangen, 1 neu“.
+- **Daten → Preise:** Preis pro 1-kg-Spule für eine Marke und ein Material eintragen. Die Kosten bisheriger Drucke werden neu berechnet und erscheinen in der Statistik.
+- **Drucker:** Reicht das Filament für einen laufenden Druck nicht, erscheint ein oranger Hinweis an der Druckerkarte.
+
+## Handy-Nachrichten
+
+1. App **ntfy** auf dem Handy installieren.
+2. In Spulwerk unter Daten → Handy-Nachrichten auf **Thema erzeugen** und **Speichern** tippen.
+3. In der ntfy-App auf **+** tippen und genau dieses Thema eintragen.
+4. **Test senden** antippen.
+
+Nachrichten kommen, wenn ein Druck fertig ist, eine Spule fast leer wird oder das Filament für einen laufenden Druck nicht reicht. Das funktioniert nur, solange Spulwerk auf dem PC läuft.
+
 ## Daten
 Alles liegt in `app\data\spulwerk.db`. Jeden Tag entsteht eine Sicherung in `app\data\backups`
 (die letzten 30 bleiben).

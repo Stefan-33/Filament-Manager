@@ -18,6 +18,7 @@ import re
 import time
 
 import booking
+import notify
 
 log = logging.getLogger("spulwerk.cloud")
 JWT_RE = re.compile(rb"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{20,}")
@@ -62,6 +63,7 @@ class CloudSync:
         self.session = session
         self.api = None
         self.wake = asyncio.Event()
+        self.events = []  # (titel, text, tags) fuer Handy-Nachrichten
 
     def status(self, **kw):
         st = self.store.kv_get("cloud", {}) or {}
@@ -108,10 +110,37 @@ class CloudSync:
         resp = await self.api.list_all_projects(page=1, raw_data=True)
         projects = (resp or {}).get("data") or []
         booked = self._book(projects, printers)
-        printing = [{"name": p.get("gcode_name"), "printer": p.get("printer_name"), "progress": p.get("progress")}
-                    for p in projects if p.get("print_status") == 1]
+        printing = self._printing(projects, printers)
         self.status(ok=True, error="", time=int(time.time()), printers=printers, printing=printing,
                     lastBooked=booked or (self.store.kv_get("cloud", {}) or {}).get("lastBooked", []))
+        await self.flush()
+
+    async def flush(self):
+        events, self.events = self.events, []
+        cfg = self.store.settings()
+        for title, text, tags in events:
+            await notify.send(self.session, cfg, title, text, tags)
+
+    def _printing(self, projects, printers):
+        ace_by_printer = {p["id"]: p["ace"] for p in printers}
+        cfg = self.store.settings()
+        spools = self.store.all("spools")
+        out = []
+        for p in projects:
+            if p.get("print_status") != 1:
+                continue
+            needs = booking.need(p, ace_by_printer.get(p.get("printer_id"), []))
+            short = booking.shortages(needs, cfg["slots"], spools)
+            out.append({"name": p.get("gcode_name"), "printer": p.get("printer_name"),
+                        "progress": p.get("progress"), "need": needs, "short": short})
+            key = f"warned:{p.get('id')}"
+            if short and not self.store.kv_get(key):
+                self.store.kv_set(key, 1)
+                lines = [f"{booking.SLOT_NAMES[x['slot']]}: {x['name']} hat {x['rest']} g, gebraucht ~{x['need']} g"
+                         for x in short]
+                self.events.append(("Filament reicht nicht", f"{p.get('gcode_name')}\n" + "\n".join(lines),
+                                    ["warning"]))
+        return out
 
     async def _printers(self):
         raw = await self.api.list_my_printers(raw_data=True)
@@ -164,8 +193,22 @@ class CloudSync:
             doc, deltas = result
             if not doc["uses"]:
                 continue
+            before = {sid: dict(store.get("spools", sid) or {}) for sid in deltas}
             store.book(doc, deltas)
             names.append(doc["name"])
+            grams = round(sum(u["g"] for u in doc["uses"]))
+            self.events.append(("Druck " + ("abgebrochen" if doc["status"] == "abgebrochen" else "fertig"),
+                                f"{doc['name']}\n{doc['printer']} · {grams} g abgezogen"
+                                + (" · bitte prüfen" if doc["check"] else ""), ["white_check_mark"]))
+            low_default = float(store.settings().get("lowAt") or 0)
+            for sid, old in before.items():
+                new = store.get("spools", sid)
+                if not old or not new:
+                    continue
+                lim = float(new["lowAt"]) if new.get("lowAt") not in ("", None) else low_default
+                if float(old.get("rest") or 0) > lim >= float(new.get("rest") or 0):
+                    self.events.append(("Spule fast leer", f"{booking.spool_name(new)}: noch {round(float(new['rest']))} g",
+                                        ["warning"]))
             log.info("Gebucht: %s %s", doc["name"], deltas)
         store.kv_set("booked", sorted(done))
         return names

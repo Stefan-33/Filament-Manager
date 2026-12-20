@@ -51,3 +51,30 @@ def test_print_running_at_setup_is_booked_when_done(tmp_path):
 def test_backup(tmp_path):
     st, _ = setup(tmp_path)
     assert os.path.exists(st.daily_backup())
+
+
+def test_need_and_shortage_warns_once(tmp_path):
+    st, sync = setup(tmp_path)
+    run = P(9, 1, 2000, grams=800.0)
+    run["progress"] = 25  # noch 600 g noetig, Spule hat 500 g
+    out = sync._printing([run], [])
+    assert out[0]["need"] == [{"slot": 4, "g": 600, "fileHex": "#000000"}]
+    assert out[0]["short"][0]["rest"] == 500
+    assert len(sync.events) == 1 and sync.events[0][0] == "Filament reicht nicht"
+    sync._printing([run], [])
+    assert len(sync.events) == 1  # nur einmal pro Druck
+
+
+def test_booking_creates_done_and_low_events(tmp_path):
+    st, sync = setup(tmp_path)
+    st.kv_set("since", 0)
+    sync._book([P(4, 2, 10, grams=400.0)], [])  # 500 -> 100 g, Warngrenze 150
+    titles = [e[0] for e in sync.events]
+    assert titles == ["Druck fertig", "Spule fast leer"]
+
+
+def test_notify_topic_validation():
+    import notify
+    assert notify.topic_of({"ntfy": "spulwerk-abc123"}) == "spulwerk-abc123"
+    assert notify.topic_of({"ntfy": "x y"}) == ""
+    assert notify.topic_of({}) == ""
