@@ -183,6 +183,8 @@ label{display:grid;gap:4px;font-size:14px;font-weight:500}
     <textarea id="csvin" placeholder="Marke;Material;Farbe;Hex;Gesamt;Rest;Preis;Ort&#10;Anycubic;PLA;Schwarz;#111111;1000;640;19.99;Regal"></textarea>
     <div class="row"><input type="file" id="csvfile" accept=".csv,.txt" style="flex:1 1 220px"><button class="pri" data-a="import">Importieren</button></div>
     <p id="impmsg" class="mut"></p>
+    <div class="row"><button data-a="delallspools">Alle Spulen löschen</button></div>
+    <p class="mut" style="margin:6px 0 0">Zum Neuanfang, z. B. nach einem falschen Import. Drucke und Wartung bleiben erhalten, die Slots werden geleert.</p>
   </div>
 
   <h2>Export und Backup</h2>
@@ -464,6 +466,8 @@ const A={
   slot:(id,el)=>open('slot',+el.dataset.i),newtask:()=>open('task',''),edittask:id=>open('task',id),
   delspool:id=>ask('Spule löschen?',`${name(S.spools[id])} wird endgültig entfernt. Erfasste Drucke bleiben erhalten.`,()=>{const sl=S.set.slots.map(x=>x===id?'':x);if(sl.join()!==S.set.slots.join()){S.set.slots=sl;putSet()}del('spools',id)}),
   delprint:id=>{const p=S.prints[id];ask('Druck löschen?',`„${p.name}“ wird entfernt und die ${fmt((p.uses||[]).reduce((a,u)=>a+num(u.g),0))} g werden den Spulen wieder gutgeschrieben.`,()=>{(p.uses||[]).forEach(u=>{const s=S.spools[u.sid];if(s)put('spools',{...s,rest:Math.min(num(s.total),num(s.rest)+num(u.g))})});del('prints',id)})},
+  delallspools:()=>{const ids=Object.keys(S.spools);if(!ids.length){toast('Keine Spulen vorhanden');return}
+    ask('Alle Spulen löschen?',`Alle ${ids.length} Spulen werden endgültig entfernt und die Drucker-Slots geleert. Erfasste Drucke und Wartung bleiben erhalten.`,()=>{S.set.slots=S.set.slots.map(()=>'');putSet();ids.forEach(id=>del('spools',id));toast(`${ids.length} Spulen gelöscht`)})},
   deltask:id=>ask('Aufgabe löschen?',`„${S.maint[id].name}“ samt Verlauf wird entfernt.`,()=>del('maint',id)),
   done:id=>{const t=S.maint[id],h=Math.round(hours()*10)/10;put('maint',{...t,lastD:today(),lastH:h,log:[...(t.log||[]),{d:today(),h}].slice(-30)});toast('Als erledigt eingetragen')},
   deftasks:()=>{const h=Math.round(hours()*10)/10;[['Druckbett reinigen',20,''],['Düse reinigen / Cold Pull',50,''],['Riemenspannung prüfen',200,''],['Z-Achse und Führungen schmieren',300,''],['Düse wechseln',500,''],['Trockenmittel im Trockenbox tauschen','',30]].forEach(([n,eh,ed])=>put('maint',{id:nid(),name:n,everyH:eh,everyD:ed,lastD:today(),lastH:h,notes:'',log:[]}))},
