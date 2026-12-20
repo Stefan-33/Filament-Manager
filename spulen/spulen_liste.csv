@@ -1,24 +1,33 @@
 Marke;Material;Farbe;Hex;Gesamt;Rest;Preis;Ort
-Cai Lab;PLA+;Ice Blue;#bfe3e0;1000;1000;;Kobra 3 V2
-Unbekannt;PLA;Weiss;#f2f2ee;1000;1000;;Regal
-Unbekannt;PETG;Hellbeige;#f0c9a0;1100;1100;;Regal
-Anycubic;PETG;Grau;#9b9a96;1000;1000;;Regal
-Anycubic;PETG;Schwarz;#1b1b1f;1000;150;;Regal
-Anycubic;PETG;Transparent;#e6ecee;1000;1000;;Regal
-Cai Lab;PETG;Schwarz;#1b1b1f;1000;1000;;Regal
-Cai Lab;PLA+;Peach Fuzz;#f2a98b;1000;1000;;Regal
-eSun;PETG;Transparent Grün;#4caf63;1000;1000;;Regal
-eSun;PLA;Gelb;#f5c400;1000;1000;;Regal
-eSun;PLA Matt;Rainbow;#f2c7d2;1000;1000;;Regal
-eSun;PLA Matt;Dual Grün-Lila;#5b4a9e;1000;1000;;Regal
-Anycubic;PLA;Grau;#b9b0a3;1000;1000;;Regal
+Cai Lab;PLA Silk;Brown Copper;#7c4d3a;1000;800;;Kobra X Slot 4
+Cai Lab;PLA Silk;Midnight Black;#212721;1000;950;;Kobra X Slot 3
+Anycubic;PLA;Grün;#009639;1000;550;;Kobra X Slot 2
+Anycubic;PLA;Braun;#927968;1000;150;;Kobra X Slot 1
+Cai Lab;PLA+ Bio;Peach Fuzz;#f2a98b;1000;500;;Kobra 3 V2
+eSun;PLA;Gelb;#f5c400;1000;730;;Regal
+Anycubic;PLA;Rot;#e3262e;1000;950;;Regal
+Anycubic;PLA;Cyan;#3fa9dc;1000;800;;Regal
+Anycubic;PLA;Orange;#f26b1d;1000;700;;Regal
+eSun;PLA Matt;Dual Grün-Lila;#5b4a9e;1000;700;;Regal
+eSun;PLA Matt;Rainbow Macaron;#f2c7d2;1000;600;;Regal
+Cai Lab;PLA+ Bio;Ice Blue;#bfe3e0;1000;950;;Regal
+Sunlu;PLA;Weiss;#f2f2ee;1000;800;;Regal
+Anycubic;PLA;Blau;#4a55a8;1000;50;;Regal
+Anycubic;PLA;Gelb;#f2d21b;1000;50;;Regal
+Anycubic;PLA;Weiss;#f4f4f2;1000;50;;Regal
+Anycubic;PLA;Grau;#b9b0a3;1000;75;;Regal
 Anycubic;PLA;Blau;#4a55a8;1000;1000;;Regal
-Anycubic;PLA;Gelb;#f2d21b;1000;250;;Regal
-Anycubic;PLA;Rot;#e3262e;1000;1000;;Regal
-Anycubic;PLA;Weiss;#f4f4f2;1000;1000;;Regal
-Anycubic;PLA;Orange;#f26b1d;1000;1000;;Regal
-Strongberg3D;PETG;Blauer Farbverlauf;#2f6fb5;1000;1000;;Regal
-Anycubic;PLA;Braun;#927968;1000;1000;;Kobra X Slot 1
-Anycubic;PLA;Grün;#009639;1000;1000;;Kobra X Slot 2
-Cai Lab;PLA Silk;Midnight Black;#212721;1000;1000;;Kobra X Slot 3
-Cai Lab;PLA Silk;Brown Copper;#7c4d3a;1000;1000;;Kobra X Slot 4
+Anycubic;PLA;Pink;#f28cb8;1000;1000;;Regal
+Anycubic;PLA;Violett;#7b4fa8;1000;1000;;Regal
+Cai Lab;PLA+ Bio;Peach Fuzz;#f2a98b;1000;1000;;Regal
+Cai Lab;PETG;Schwarz;#1b1b1f;1000;1000;;Regal
+Sunlu;PLA;Weiss;#f2f2ee;1000;1000;;Regal
+eSun;PLA Matt;Dual Blau-Violett;#4b4fb0;1000;1000;;Regal
+eSun;PETG;Transparent Grün;#4caf63;1000;850;;Regal
+Anycubic;PETG;Transparent;#e6ecee;1000;950;;Regal
+eSun;PETG;Schwarz;#1b1b1f;1000;700;;Regal
+Anycubic;PETG;Weiss;#f4f4f2;1000;550;;Regal
+Sunlu;PETG;Hellbeige;#f0c9a0;1100;800;;Regal
+Anycubic;PETG;Grau;#9b9a96;1000;700;;Regal
+Stronghero3D;PETG;Blauer Farbverlauf;#2f6fb5;1000;130;;Regal
+Anycubic;PETG;Schwarz;#1b1b1f;1000;130;;Regal
