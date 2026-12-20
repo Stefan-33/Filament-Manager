@@ -43,7 +43,7 @@ Der Anycubic Slicer muss auf diesem PC einmal angemeldet sein. Spulwerk nimmt de
 
 ## Einkaufsliste, Bestand und Preise
 
-- **Spulen → Einkaufsliste:** Sorten (Marke + Material + Farbe), von denen zusammen nur noch wenig da ist. Neue Ersatzspulen im Regal werden mitgezählt. Die Grenze stellst du unter Daten → „Warnen ab Restgewicht“ ein.
+- **Spulen → Einkaufsliste:** Sorten (Marke + Material + Farbe), von denen zusammen nur noch wenig da ist. Neue Ersatzspulen im Regal werden mitgezählt. Die Grenze stellst du unter Daten → „Warnen ab Restgewicht“ ein. Pro Sorte gibt es Links zum Preisvergleich auf idealo.de und zur Suche auf Amazon.de.
 - **Spulen → Bestand nach Sorte:** gleiche Spulen zusammengefasst, z. B. „2 Spulen · 1 angefangen, 1 neu“.
 - **Daten → Preise:** Preis pro 1-kg-Spule für eine Marke und ein Material eintragen. Die Kosten bisheriger Drucke werden neu berechnet und erscheinen in der Statistik.
 - **Drucker:** Reicht das Filament für einen laufenden Druck nicht, erscheint ein oranger Hinweis an der Druckerkarte.

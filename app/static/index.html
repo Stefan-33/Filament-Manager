@@ -107,6 +107,10 @@ nav a.on{background:var(--bg);color:var(--ink);opacity:1}
 .fold[open] summary{margin-bottom:8px}
 .grp{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
 .grp:first-child{border-top:0}
+.buy{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.btnl{display:inline-flex;align-items:center;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:14px;text-decoration:none;white-space:nowrap}
+.btnl:hover{border-color:var(--band)}
+@media(max-width:600px){.grp .buy{grid-column:1/-1;justify-content:flex-start}}
 .linkbtn{background:none;border:0;padding:0;min-height:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer}
 .warnbox{background:var(--acc);color:#fff;border-radius:10px;padding:8px 12px;margin-top:10px;font-size:15px}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:18px;color:var(--mut)}
@@ -345,10 +349,12 @@ function prCard(p){
 function fillSel(el,label,opts){const v=el.value;el.innerHTML=`<option value="">${label}</option>`+opts.map(o=>`<option>${esc(o)}</option>`).join('');el.value=opts.includes(v)?v:''}
 function groups(){const m={};spools().forEach(s=>{const k=[s.brand,s.material,s.color].map(x=>String(x||'').trim().toLowerCase()).join('|');(m[k]=m[k]||{k,list:[]}).list.push(s)});
   return Object.values(m).map(g=>{const f=g.list[0];return{...g,s:f,rest:g.list.reduce((a,x)=>a+num(x.rest),0),neu:g.list.filter(x=>num(x.rest)>=num(x.total)).length}})}
+function dealQ(s){return [s.brand&&!/unbekannt/i.test(s.brand)?s.brand:'',s.material,s.color,'Filament 1,75 mm',num(s.total)>=1000?fmt(num(s.total)/1000,1).replace(',0','')+' kg':''].filter(Boolean).join(' ')}
+function dealUrl(site,s){const q=encodeURIComponent(dealQ(s));return site==='amazon'?'https://www.amazon.de/s?k='+q:'https://www.idealo.de/preisvergleich/MainSearchProductCategory.html?q='+q}
 function shopList(){return groups().filter(g=>g.rest<=num(S.set.lowAt)).sort((a,b)=>a.rest-b.rest)}
 function rShop(){const sh=shopList(),gs=groups().sort((a,b)=>name(a.s).localeCompare(name(b.s)));
   $('#shopn').textContent=sh.length;$('#stockn').textContent=gs.length+' Sorten';
-  $('#shop').innerHTML=sh.length?sh.map(g=>`<div class="grp"><span class="dot" style="--c:${esc(hex(g.s.hex))};width:22px;height:22px"></span><div><b>${esc(name(g.s))}</b><br><small class="mut">noch ${fmt(g.rest)} g, kein Ersatz im Lager</small></div><span class="tag hot">kaufen</span></div>`).join('')+`<div class="row"><button data-a="copyshop">Liste kopieren</button></div><textarea id="shopout" hidden></textarea>`
+  $('#shop').innerHTML=sh.length?sh.map(g=>`<div class="grp"><span class="dot" style="--c:${esc(hex(g.s.hex))};width:22px;height:22px"></span><div><b>${esc(name(g.s))}</b><br><small class="mut">noch ${fmt(g.rest)} g, kein Ersatz im Lager</small></div><span class="buy"><a class="btnl" href="${esc(dealUrl('idealo',g.s))}" target="_blank" rel="noopener">Preise vergleichen</a><a class="btnl" href="${esc(dealUrl('amazon',g.s))}" target="_blank" rel="noopener">Amazon</a></span></div>`).join('')+`<div class="row"><button data-a="copyshop">Liste kopieren</button></div><textarea id="shopout" hidden></textarea>`
     :`<p class="mut" style="margin:0">Nichts zu kaufen. Jede Sorte hat zusammen mehr als ${fmt(S.set.lowAt)} g, neue Ersatzspulen mitgerechnet.</p>`;
   $('#stock').innerHTML=gs.map(g=>{const an=g.list.length-g.neu;return `<div class="grp"><span class="dot" style="--c:${esc(hex(g.s.hex))};width:22px;height:22px"></span><div><b>${esc(name(g.s))}</b><br><small class="mut">${g.list.length} ${g.list.length===1?'Spule':'Spulen'}${an&&g.neu?` · ${an} angefangen, ${g.neu} neu`:g.neu?' · neu':''}</small></div><b>${fmt(g.rest)} g</b></div>`}).join('')||'<p class="mut" style="margin:0">Noch keine Spulen.</p>'}
 function rSpulen(){rShop();
